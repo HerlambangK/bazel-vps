@@ -1,0 +1,23 @@
+[Unit]
+Description=Herlambang VPS status dashboard
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/apps/herlambang-monitor
+ExecStart=/usr/bin/python3 /opt/apps/herlambang-monitor/status.py
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

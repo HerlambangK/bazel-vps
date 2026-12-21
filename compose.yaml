@@ -1,0 +1,25 @@
+services:
+  hub:
+    image: henrygd/beszel:0.21.2
+    network_mode: host
+    command: ["serve", "--http=127.0.0.1:8090"]
+    restart: unless-stopped
+    environment:
+      APP_URL: https://monitor.herlambang.site/beszel
+      CONTAINER_DETAILS: "false"
+      USER_EMAIL: ${MONITOR_EMAIL:-}
+      USER_PASSWORD: ${BESZEL_PASSWORD:-}
+    volumes:
+      - /var/lib/herlambang-monitor/hub:/beszel_data
+
+  agent:
+    image: henrygd/beszel-agent:0.21.2
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      LISTEN: "127.0.0.1:45876"
+      NICS: eth0
+      KEY: "${BESZEL_AGENT_KEY:-}"
+    volumes:
+      - /var/lib/herlambang-monitor/agent:/var/lib/beszel-agent
+      - /var/run/docker.sock:/var/run/docker.sock:ro

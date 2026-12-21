@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c111c">
+<title>Herlambang · Status VPS</title>
+<style>
+:root{color-scheme:dark;--bg:#0c111c;--panel:#121a29;--line:#253147;--text:#ecf3fb;--muted:#a0adc2;--mint:#67e9c2;--blue:#82aefa;--warn:#ffb780;--red:#ff9399}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#152339,transparent 40rem),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:44px 28px 36px}header,.row,.card-head{display:flex;align-items:center;justify-content:space-between;gap:15px}.eyebrow,.label,small,.muted{color:var(--muted)}.eyebrow,.label{font-size:.8rem;font-weight:650;letter-spacing:.06em}
+h1{margin:6px 0 7px;font-size:clamp(2.05rem,5.5vw,3.45rem);line-height:1.08;letter-spacing:-.055em}h2{font-size:1.15rem;margin:0}p{margin:0}.mono,code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.actions{display:flex;gap:9px;flex-wrap:wrap}a,button,select{min-height:40px;border:1px solid var(--line);border-radius:9px;background:#1a2637;color:var(--text);padding:9px 12px;font:inherit;font-size:.88rem;text-decoration:none;display:inline-flex;align-items:center}button,select{cursor:pointer}a.primary{background:var(--mint);border-color:var(--mint);color:#102419;font-weight:680}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.statusbar{margin:26px 0 16px;padding:13px 15px;background:#101926;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:currentColor}.pill{font-size:.88rem;font-weight:650;color:var(--muted)}.ok{color:var(--mint)}.warn{color:var(--warn)}.bad{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0;padding:19px}
+.metric{display:block;font-weight:720;font-size:clamp(1.4rem,3.1vw,2.18rem);line-height:1.18;letter-spacing:-.045em;margin:9px 0 12px}.card small{display:block;line-height:1.45}
+progress{width:100%;height:6px;margin:0 0 9px;display:block;appearance:none;border:0;background:#22314a;border-radius:10px;overflow:hidden}progress::-webkit-progress-bar{background:#22314a}progress::-webkit-progress-value{background:var(--mint)}progress::-moz-progress-bar{background:var(--mint)}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;margin-top:12px}.card-head{align-items:flex-start}.tag{color:var(--blue);font-size:.78rem;border:1px solid var(--line);border-radius:6px;padding:4px 8px}.network{display:flex;gap:34px;margin:19px 0 13px}.network .metric{margin:4px 0;font-size:1.45rem}.rx{color:var(--mint)}.tx{color:var(--blue)}
+canvas{display:block;width:100%;height:150px;border:1px solid var(--line);border-radius:8px;background:#0d1523}.legend{display:flex;justify-content:space-between;gap:12px;margin-top:9px}
+ul{list-style:none;margin:12px 0 0;padding:0}.check{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.check:last-child{border-bottom:0;padding-bottom:0}.check strong{font-weight:650}.check small{margin-top:4px}.check-status{text-align:right;white-space:nowrap}
+footer{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:17px;color:var(--muted);font-size:.83rem;flex-wrap:wrap}.interval{display:flex;gap:8px;align-items:center}
+@media(max-width:780px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+@media(max-width:510px){main{padding:26px 13px}header{align-items:flex-start;flex-direction:column}.card{padding:14px}.grid,.split{gap:8px}.network{gap:16px}.statusbar{gap:8px}}
+</style>
+<script src="/status.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+  <div><p class="eyebrow">MONITORING VPS</p><h1>Herlambang</h1><p class="muted mono">43.173.50.166</p></div>
+  <div class="actions"><button type="button" id="refresh">Muat ulang</button><a class="primary" href="/beszel/">Buka Beszel</a></div>
+</header>
+<section class="statusbar row" aria-label="Status pemantauan">
+  <span class="pill" id="state" role="status"><i class="dot"></i><span id="state-label">Mengambil data</span></span>
+  <small id="updated">Menunggu sampel pertama</small>
+</section>
+<section class="grid" aria-label="Resource VPS">
+  <article class="card"><p class="label">CPU</p><strong class="metric" id="cpu">—</strong><progress id="cpu-bar" max="100" value="0" aria-label="Pemakaian CPU"></progress><small id="cpu-info">—</small></article>
+  <article class="card"><p class="label">RAM</p><strong class="metric" id="ram">—</strong><progress id="ram-bar" max="100" value="0" aria-label="Pemakaian RAM"></progress><small id="ram-info">—</small><small id="swap-info">—</small></article>
+  <article class="card"><p class="label">Disk sistem</p><strong class="metric" id="disk">—</strong><progress id="disk-bar" max="100" value="0" aria-label="Pemakaian disk"></progress><small id="disk-info">—</small></article>
+  <article class="card"><p class="label">Uptime</p><strong class="metric" id="uptime">—</strong><small id="boot">—</small></article>
+</section>
+<section class="split" aria-label="Jaringan dan aplikasi">
+  <article class="card">
+    <div class="card-head"><h2>Bandwidth</h2><span id="network-interface" class="tag mono">—</span></div>
+    <div class="network">
+      <div><p class="label">↓ Masuk</p><strong class="metric rx" id="rx">—</strong><small id="rx-total">—</small></div>
+      <div><p class="label">↑ Keluar</p><strong class="metric tx" id="tx">—</strong><small id="tx-total">—</small></div>
+    </div>
+    <canvas id="chart" aria-label="Grafik trafik masuk dan keluar selama maksimal 10 menit" role="img"></canvas>
+    <div class="legend"><small>Hingga 10 menit terakhir</small><small id="chart-scale">—</small></div>
+  </article>
+  <article class="card">
+    <div class="card-head"><h2>Pemeriksaan lokal</h2></div>
+    <ul id="services"><li class="muted">Menjalankan pengecekan aplikasi…</li></ul>
+  </article>
+</section>
+<footer><span>Data VPS diperbarui setiap 5 detik.</span><label class="interval" for="poll">Refresh halaman <select id="poll"><option value="5000">5 detik</option><option value="15000">15 detik</option><option value="30000">30 detik</option><option value="0">Jeda</option></select></label></footer>
+</main>
+</body>
+</html>

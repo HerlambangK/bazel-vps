@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+*.env
+akses-monitor.txt
+*.db
+*.db-*
+__pycache__/
