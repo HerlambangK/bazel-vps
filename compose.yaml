@@ -5,7 +5,7 @@ services:
     command: ["serve", "--http=127.0.0.1:8090"]
     restart: unless-stopped
     environment:
-      APP_URL: https://monitor.herlambang.site/beszel
+      APP_URL: https://monitor.herlambang.site
       CONTAINER_DETAILS: "false"
       USER_EMAIL: ${MONITOR_EMAIL:-}
       USER_PASSWORD: ${BESZEL_PASSWORD:-}

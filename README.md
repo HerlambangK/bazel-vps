@@ -10,7 +10,7 @@ GitHub Actions memeriksa source dan memasang rute monitor saat ada push ke `main
 
 VPS memakai Caddy bersama dengan konfigurasi di `/opt/apps/taratech/Caddyfile`. Helper `deploy/caddy.py` dipasang oleh administrator sebagai `/usr/local/sbin/beszel-route-deploy`, milik root. Kunci khusus di `authorized_keys` memakai `restrict` dan forced command ke helper tersebut. Simpan kunci privat di Actions secret `BESZEL_DEPLOY_KEY`. Host key publik ada di `deploy/known_hosts`.
 
-Helper memvalidasi konfigurasi lengkap, mencadangkan konfigurasi sebelum perubahan, dan memulihkan cadangan jika origin gagal menyajikan revisi baru. Deploy rutin ini menerapkan rute Caddy. File HTML dan collector yang sudah terpasang tetap disajikan oleh layanan di port 3113.
+Helper memvalidasi konfigurasi lengkap, mencadangkan konfigurasi sebelum perubahan, dan memulihkan cadangan jika origin gagal menyajikan revisi baru. Deploy rutin ini menerapkan rute Caddy dan menyelaraskan APP_URL Beszel. File HTML dan collector yang sudah terpasang tetap disajikan oleh layanan di port 3113.
 
 ## Instalasi layanan baru
 

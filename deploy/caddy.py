@@ -54,6 +54,21 @@ with open("/run/lock/beszel-route-deploy.lock", "w") as lock:
         "--resolve", f"{site}:443:127.0.0.1", "--dump-header", "-", "--output", "/dev/null",
         f"https://{site}/",
     ]
+    compose = Path("/opt/apps/herlambang-monitor/compose.yaml")
+    old_compose = compose.read_text()
+    old_url = f"APP_URL: https://{site}/beszel"
+    new_url = f"APP_URL: https://{site}"
+    updated_compose, url_count = re.subn(
+        rf"(?m)^([ \t]*){re.escape(old_url)}$", lambda match: match[1] + new_url, old_compose,
+    )
+    if url_count != 1 and not re.search(rf"(?m)^[ \t]*{re.escape(new_url)}$", old_compose):
+        sys.exit("Unexpected Beszel APP_URL")
+    hub_command = docker + [
+        "compose", "--project-name", "herlambang-monitor",
+        "--file", str(compose), "--env-file", "/etc/herlambang-monitor/compose.env",
+        "up", "-d", "--no-deps", "--pull", "never", "hub",
+    ]
+    hub_changed = False
     try:
         config.write_text(updated)
         subprocess.run(reload_proxy, check=True)
@@ -64,7 +79,19 @@ with open("/run/lock/beszel-route-deploy.lock", "w") as lock:
             time.sleep(1)
         else:
             raise RuntimeError("Caddy origin did not serve the new revision")
+        if updated_compose != old_compose:
+            hub_changed = True
+            compose.write_text(updated_compose)
+            subprocess.run(hub_command, check=True)
+            health = [
+                "/usr/bin/curl", "--fail", "--silent", "--retry", "12", "--retry-all-errors",
+                "--retry-delay", "1", "--max-time", "3", "http://127.0.0.1:8090/api/health",
+            ]
+            subprocess.run(health, stdout=subprocess.DEVNULL, check=True)
     except BaseException:
+        if hub_changed:
+            compose.write_text(old_compose)
+            subprocess.run(hub_command, check=False)
         config.write_text(previous)
         subprocess.run(reload_proxy, check=False)
         raise
