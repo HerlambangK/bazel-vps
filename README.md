@@ -1,16 +1,17 @@
 # Monitoring VPS Herlambang
 
-Halaman status menampilkan CPU, RAM, swap, disk, uptime, bandwidth eth0, dan kondisi tiga aplikasi lokal. Beszel menyimpan riwayat metrik host, Docker, dan monitor jaringan.
+- [Beszel](https://monitor.herlambang.site/) dibuka langsung dengan login bawaan Beszel.
+- [Status VPS](https://monitor.herlambang.site/status) adalah halaman HTML publik. Halaman ini membaca CPU, RAM, swap, disk, uptime, bandwidth, dan hasil pemeriksaan layanan dari `/api/status`.
+- Alamat lama `/beszel/` mengarah ke halaman utama.
 
-- Halaman status tersedia di https://monitor.herlambang.site/
-- Beszel tersedia di https://monitor.herlambang.site/beszel/
+## Deployment
 
-## Instalasi baru
+GitHub Actions memeriksa source dan memasang rute monitor saat ada push ke `main`. Workflow juga bisa dijalankan dari tab **Actions**. Deploy memeriksa revisi di origin, kemudian memverifikasi Beszel, halaman HTML, API status, dan rute lama melalui HTTPS publik.
 
-Gunakan Ubuntu dengan Python 3, systemd, Docker Compose, dan Caddy. Siapkan direktori staging lokal di VPS berisi file repo dan file privat credentials.env dengan mode 0600. Isi MONITOR_EMAIL dan BESZEL_PASSWORD dengan akun admin yang diinginkan untuk instalasi baru.
+VPS memakai Caddy bersama dengan konfigurasi di `/opt/apps/taratech/Caddyfile`. Helper `deploy/caddy.py` dipasang oleh administrator sebagai `/usr/local/sbin/beszel-route-deploy`, milik root. Kunci khusus di `authorized_keys` memakai `restrict` dan forced command ke helper tersebut. Simpan kunci privat di Actions secret `BESZEL_DEPLOY_KEY`. Host key publik ada di `deploy/known_hosts`.
 
-Jalankan `bash launch.sh "$PWD"` dari direktori staging. Skrip menyalin file ke /opt/apps/herlambang-monitor, menjalankan halaman status di localhost:3113, dan mendaftarkan agent lokal Beszel. Data Beszel disimpan di /var/lib/herlambang-monitor.
+Helper memvalidasi konfigurasi lengkap, mencadangkan konfigurasi sebelum perubahan, dan memulihkan cadangan jika origin gagal menyajikan revisi baru. Deploy rutin ini menerapkan rute Caddy. File HTML dan collector yang sudah terpasang tetap disajikan oleh layanan di port 3113.
 
-Gunakan Caddyfile.example sebagai rute tambahan di proxy. Ganti REPLACE_WITH_BCRYPT_HASH dengan hasil hash dari `caddy hash-password` untuk password halaman status. Validasi konfigurasi sebelum reload. Setelah login Beszel, tambahkan HTTP monitor di **Network Monitors** apabila diinginkan.
+## Instalasi layanan baru
 
-Jaga kredensial, database, dan konfigurasi produksi di luar Git. Agent Beszel memakai Docker socket untuk membaca statistik container.
+Gunakan Ubuntu dengan Python 3, systemd, Docker Compose, dan Caddy. Siapkan staging privat yang berisi source dan `credentials.env` bermode 0600 dengan `MONITOR_EMAIL` serta `BESZEL_PASSWORD`. Jalankan `bash launch.sh "$PWD"` dari staging. Data Beszel disimpan di `/var/lib/herlambang-monitor`. Konfigurasi akun dan database berada di VPS.

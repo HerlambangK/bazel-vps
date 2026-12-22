@@ -1,23 +1,25 @@
 monitor.herlambang.site {
   header X-Robots-Tag "noindex, nofollow"
+  header X-Monitor-Revision REVISION_PLACEHOLDER
 
-  @status path / /status.js /api/status
-  handle @status {
-    basic_auth {
-      monitor REPLACE_WITH_BCRYPT_HASH
-    }
-    reverse_proxy 127.0.0.1:3113 {
-      header_up -Authorization
-    }
+  @beszelAdmin path /_ /_/* /api/collections/_superusers /api/collections/_superusers/*
+  respond @beszelAdmin 404
+
+  redir /beszel / 308
+  redir /beszel/ / 308
+  redir /status/ /status 308
+
+  handle /status {
+    rewrite * /
+    reverse_proxy 127.0.0.1:3113
   }
 
-  @beszelAdmin path /beszel/_ /beszel/_/* /beszel/api/collections/_superusers/*
-  handle @beszelAdmin {
-    respond 404
+  @statusAssets path /status.js /api/status
+  handle @statusAssets {
+    reverse_proxy 127.0.0.1:3113
   }
 
-  redir /beszel /beszel/ 308
-  handle_path /beszel/* {
+  handle {
     request_body {
       max_size 10MB
     }
@@ -26,9 +28,5 @@ monitor.herlambang.site {
         read_timeout 360s
       }
     }
-  }
-
-  handle {
-    respond 404
   }
 }
