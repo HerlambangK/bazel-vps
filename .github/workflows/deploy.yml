@@ -13,17 +13,69 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  sync-vps:
+    name: Sync VPS · siapkan rute
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Validate source
+      - name: Prepare the route for this commit
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p release
+          sed "s/REVISION_PLACEHOLDER/$GITHUB_SHA/" Caddyfile.example > release/Caddyfile
+          cp deploy/known_hosts release/known_hosts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monitor-route
+          path: release/
+          if-no-files-found: error
+          retention-days: 3
+
+  build:
+    name: Build
+    needs: sync-vps
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: monitor-route
+          path: release
+      - name: Validate source and route
         run: |
           python3 -m py_compile deploy/caddy.py status.py bootstrap.py
           node --check status.js
           bash -n launch.sh
-      - name: Deploy monitor route over SSH
+          docker compose config --quiet
+          cmp release/Caddyfile <(sed "s/REVISION_PLACEHOLDER/$GITHUB_SHA/" Caddyfile.example)
+          cmp release/known_hosts deploy/known_hosts
+          docker run --rm --mount "type=bind,src=$PWD/release,dst=/release,readonly" \
+            caddy:2 caddy adapt --config /release/Caddyfile --adapter caddyfile >/dev/null
+      - name: Smoke test Linux collector
+        run: |
+          MONITOR_INTERFACE=lo python3 status.py &
+          collector=$!
+          trap 'kill "$collector" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-all-errors \
+            --retry-delay 1 --max-time 3 http://127.0.0.1:3113/api/status \
+            | python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0'
+          curl --fail --silent --show-error http://127.0.0.1:3113/ >/dev/null
+          curl --fail --silent --show-error http://127.0.0.1:3113/status.js >/dev/null
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: monitor-route
+          path: release
+      - name: Sync and apply the monitor route over SSH
         env:
           BESZEL_DEPLOY_KEY: ${{ secrets.BESZEL_DEPLOY_KEY }}
         run: |
@@ -32,7 +84,35 @@ jobs:
           key=$(mktemp)
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$BESZEL_DEPLOY_KEY" > "$key"
-          sed "s/REVISION_PLACEHOLDER/$GITHUB_SHA/" Caddyfile.example \
-            | ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
-                -o IdentitiesOnly=yes -o UserKnownHostsFile=deploy/known_hosts \
-                -i "$key" ubuntu@43.173.50.166
+          ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+            -o IdentitiesOnly=yes -o UserKnownHostsFile=release/known_hosts \
+            -i "$key" ubuntu@43.173.50.166 < release/Caddyfile
+
+  refresh:
+    name: Refresh
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the deployed revision on the public domain
+        run: |
+          base=https://monitor.herlambang.site
+          for path in / /status /status.js /api/status /beszel/ /beszel/containers /_/; do
+            case "$path" in
+              /beszel/|/beszel/containers) expected=308 ;;
+              /_/) expected=404 ;;
+              *) expected=200 ;;
+            esac
+            status=$(curl --silent --show-error --max-time 15 --retry 3 \
+              --dump-header headers --output response --write-out '%{http_code}' \
+              "$base$path?revision=$GITHUB_SHA")
+            if [[ "$status" != "$expected" ]]; then
+              echo "$path returned HTTP $status, expected $expected" >&2
+              exit 1
+            fi
+            grep -Fixq "x-monitor-revision: $GITHUB_SHA" <(tr -d '\r' < headers)
+            if [[ "$path" == /api/status ]]; then
+              python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0' < response
+            fi
+            echo "$path HTTP $status"
+          done

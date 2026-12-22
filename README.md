@@ -6,11 +6,30 @@
 
 ## Deployment
 
-GitHub Actions memeriksa source dan memasang rute monitor saat ada push ke `main`. Workflow juga bisa dijalankan dari tab **Actions**. Deploy memeriksa revisi di origin, kemudian memverifikasi Beszel, halaman HTML, API status, pengalihan lama, dan pembatasan panel administrasi lewat HTTPS di origin. Pemeriksaan URL publik bisa dilakukan dari browser setelah deploy.
+Workflow **Deploy Beszel** berjalan pada push ke `main` dan bisa dijalankan manual dari tab **Actions** dengan branch `main`. Tahapannya berurutan.
+
+1. **Sync VPS · siapkan rute** membuat artefak konfigurasi Caddy dengan SHA commit.
+2. **Build** memvalidasi Python, JavaScript, shell, Compose, dan Caddy. Runner juga menjalankan smoke test collector Linux.
+3. **Deploy** mengirim artefak ke VPS lewat SSH. Helper VPS menerapkan rute dan memuat ulang Caddy.
+4. **Refresh** memeriksa revisi yang disajikan domain publik, status HTTP Beszel dan dashboard, API collector, rute lama, dan blokir panel admin.
 
 VPS memakai Caddy bersama dengan konfigurasi di `/opt/apps/taratech/Caddyfile`. Helper `deploy/caddy.py` dipasang oleh administrator sebagai `/usr/local/sbin/beszel-route-deploy`, milik root. Kunci khusus di `authorized_keys` memakai `restrict` dan forced command ke helper tersebut. Simpan kunci privat di Actions secret `BESZEL_DEPLOY_KEY`. Host key publik ada di `deploy/known_hosts`.
 
 Helper memvalidasi konfigurasi lengkap, mencadangkan konfigurasi sebelum perubahan, dan memulihkan cadangan jika origin gagal menyajikan revisi baru. Deploy rutin ini menerapkan rute Caddy dan menyelaraskan APP_URL Beszel. File HTML dan collector yang sudah terpasang tetap disajikan oleh layanan di port 3113.
+
+## Menjalankan dashboard di VS Code lokal
+
+Buka folder repo di VS Code, lalu buka **Terminal → New Terminal**. Di macOS atau Windows, jalankan Docker Desktop dan ketik perintah ini dari folder repo.
+
+```bash
+docker run --rm -it -p 127.0.0.1:3113:3113 \
+  --mount "type=bind,src=$PWD,dst=/app,readonly" -w /app \
+  -e MONITOR_BIND=0.0.0.0 python:3.12-slim python status.py
+```
+
+Buka [http://127.0.0.1:3113/](http://127.0.0.1:3113/) dan tunggu sekitar 5 detik untuk sampel pertama. Di Windows, jalankan perintah dari terminal Bash seperti WSL dengan integrasi Docker Desktop. Di Linux, bisa langsung menjalankan `python3 status.py` dari terminal. Gunakan `MONITOR_INTERFACE=nama_interface python3 status.py` jika interface lokal berbeda dari `eth0`.
+
+Dashboard lokal menampilkan metrik lingkungan Linux tempat collector berjalan. Probe layanan TaraTech, IHC Core, dan IHC Drive Thru bisa tampil tidak merespons jika layanan itu tidak ikut berjalan. Muat ulang browser setelah mengubah `index.html` atau `status.js`. Untuk perubahan `status.py`, hentikan proses dengan **Ctrl+C** lalu jalankan kembali.
 
 ## Instalasi layanan baru
 

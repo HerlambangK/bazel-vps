@@ -12,7 +12,7 @@ from threading import Thread
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).parent
-INTERFACE = 'eth0'
+INTERFACE = os.environ.get('MONITOR_INTERFACE', 'eth0')
 TARGETS = (
     ('TaraTech', 3100, '/'),
     ('IHC Core', 3101, '/api/health'),
@@ -158,4 +158,5 @@ class StatusHandler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     Thread(target=collect_metrics, daemon=True).start()
     Thread(target=collect_checks, daemon=True).start()
-    ThreadingHTTPServer(('127.0.0.1', 3113), StatusHandler).serve_forever()
+    bind_address = os.environ.get('MONITOR_BIND', '127.0.0.1')
+    ThreadingHTTPServer((bind_address, 3113), StatusHandler).serve_forever()
