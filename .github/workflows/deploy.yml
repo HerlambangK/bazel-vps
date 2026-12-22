@@ -103,16 +103,28 @@ jobs:
               /_/) expected=404 ;;
               *) expected=200 ;;
             esac
-            status=$(curl --silent --show-error --max-time 15 --retry 3 \
-              --dump-header headers --output response --write-out '%{http_code}' \
-              "$base$path?revision=$GITHUB_SHA")
-            if [[ "$status" != "$expected" ]]; then
-              echo "$path returned HTTP $status, expected $expected" >&2
+            verified=false
+            for attempt in {1..5}; do
+              if status=$(curl --silent --show-error --connect-timeout 5 --max-time 10 \
+                --header 'Cache-Control: no-cache' --dump-header headers \
+                --output response --write-out '%{http_code}' "$base$path?revision=$GITHUB_SHA"); then
+                revision=$(awk 'tolower($1) == "x-monitor-revision:" { gsub(/\r/, "", $2); print $2 }' headers)
+                if [[ "$status" == "$expected" && "$revision" == "$GITHUB_SHA" ]]; then
+                  verified=true
+                  break
+                fi
+                echo "$path returned HTTP $status, revision ${revision:-missing}; expected HTTP $expected and $GITHUB_SHA" >&2
+              fi
+              if [[ "$attempt" -lt 5 ]]; then
+                sleep 2
+              fi
+            done
+            if [[ "$verified" != true ]]; then
+              echo "Verification failed for $path" >&2
               exit 1
             fi
-            grep -Fixq "x-monitor-revision: $GITHUB_SHA" <(tr -d '\r' < headers)
             if [[ "$path" == /api/status ]]; then
               python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0' < response
             fi
-            echo "$path HTTP $status"
+            echo "$path HTTP $status revision $revision"
           done
