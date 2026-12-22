@@ -11,7 +11,7 @@ Workflow **Deploy Beszel** berjalan pada push ke `main` dan bisa dijalankan manu
 1. **Sync VPS · siapkan rute** membuat artefak konfigurasi Caddy dengan SHA commit.
 2. **Build** memvalidasi Python, JavaScript, shell, Compose, dan Caddy. Runner juga menjalankan smoke test collector Linux.
 3. **Deploy** mengirim artefak ke VPS lewat SSH. Helper VPS menerapkan rute dan memuat ulang Caddy.
-4. **Refresh** memeriksa revisi yang disajikan domain publik, status HTTP Beszel dan dashboard, API collector, rute lama, dan blokir panel admin.
+4. **Refresh** memeriksa revisi, status HTTP, API collector, rute lama, dan blokir panel admin lewat HTTPS di origin VPS. Runner tetap memvalidasi sertifikat untuk hostname monitor. Untuk memeriksa akses melalui Cloudflare, buka URL publik dari browser.
 
 VPS memakai Caddy bersama dengan konfigurasi di `/opt/apps/taratech/Caddyfile`. Helper `deploy/caddy.py` dipasang oleh administrator sebagai `/usr/local/sbin/beszel-route-deploy`, milik root. Kunci khusus di `authorized_keys` memakai `restrict` dan forced command ke helper tersebut. Simpan kunci privat di Actions secret `BESZEL_DEPLOY_KEY`. Host key publik ada di `deploy/known_hosts`.
 

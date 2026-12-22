@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify the deployed revision on the public domain
+      - name: Verify the deployed revision over HTTPS at the VPS origin
         run: |
           base=https://monitor.herlambang.site
           for path in / /status /status.js /api/status /beszel/ /beszel/containers /_/; do
@@ -107,7 +107,7 @@ jobs:
             detail=
             for attempt in {1..5}; do
               if status=$(curl --silent --show-error --connect-timeout 5 --max-time 10 \
-                --header 'Cache-Control: no-cache' --dump-header headers \
+                --resolve monitor.herlambang.site:443:43.173.50.166 --dump-header headers \
                 --output response --write-out '%{http_code}' "$base$path?revision=$GITHUB_SHA"); then
                 revision=$(awk 'tolower($1) == "x-monitor-revision:" { gsub(/\r/, "", $2); print $2 }' headers)
                 if [[ "$status" == "$expected" && "$revision" == "$GITHUB_SHA" ]]; then
@@ -123,12 +123,12 @@ jobs:
               fi
             done
             if [[ "$verified" != true ]]; then
-              echo "::error title=Public monitor check failed::$path $detail"
+              echo "::error title=Monitor origin check failed::$path $detail"
               exit 1
             fi
             if [[ "$path" == /api/status ]]; then
               if ! python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0' < response; then
-                echo "::error title=Public monitor check failed::$path returned invalid collector metrics"
+                echo "::error title=Monitor origin check failed::$path returned invalid collector metrics"
                 exit 1
               fi
             fi
