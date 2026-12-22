@@ -104,6 +104,7 @@ jobs:
               *) expected=200 ;;
             esac
             verified=false
+            detail=
             for attempt in {1..5}; do
               if status=$(curl --silent --show-error --connect-timeout 5 --max-time 10 \
                 --header 'Cache-Control: no-cache' --dump-header headers \
@@ -113,18 +114,23 @@ jobs:
                   verified=true
                   break
                 fi
-                echo "$path returned HTTP $status, revision ${revision:-missing}; expected HTTP $expected and $GITHUB_SHA" >&2
+                detail="HTTP $status, revision ${revision:-missing}. Expected HTTP $expected and $GITHUB_SHA."
+              else
+                detail="curl failed with exit $?"
               fi
               if [[ "$attempt" -lt 5 ]]; then
                 sleep 2
               fi
             done
             if [[ "$verified" != true ]]; then
-              echo "Verification failed for $path" >&2
+              echo "::error title=Public monitor check failed::$path $detail"
               exit 1
             fi
             if [[ "$path" == /api/status ]]; then
-              python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0' < response
+              if ! python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0' < response; then
+                echo "::error title=Public monitor check failed::$path returned invalid collector metrics"
+                exit 1
+              fi
             fi
             echo "$path HTTP $status revision $revision"
           done
