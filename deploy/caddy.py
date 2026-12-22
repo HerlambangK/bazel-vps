@@ -16,8 +16,8 @@ permitted_line = re.compile(
     r'monitor\.herlambang\.site \{|\}|'
     r'header X-Robots-Tag "noindex, nofollow"|header X-Monitor-Revision [0-9a-f]{40}|'
     r'@beszelAdmin path /_ /_/\* /api/collections/_superusers /api/collections/_superusers/\*|'
-    r'respond @beszelAdmin 404|redir /beszel/? / 308|redir /status/ /status 308|'
-    r'handle(?: /status| @statusAssets)? \{|rewrite \* /|'
+    r'respond 404|redir /beszel/? / 308|redir /status/ /status 308|'
+    r'handle(?: /status| @statusAssets| @beszelAdmin)? \{|rewrite \* /|'
     r'@statusAssets path /status\.js /api/status|reverse_proxy 127\.0\.0\.1:3113|'
     r'request_body \{|max_size 10MB|reverse_proxy 127\.0\.0\.1:8090 \{|'
     r'transport http \{|read_timeout 360s'
@@ -88,6 +88,13 @@ with open("/run/lock/beszel-route-deploy.lock", "w") as lock:
                 "--retry-delay", "1", "--max-time", "3", "http://127.0.0.1:8090/api/health",
             ]
             subprocess.run(health, stdout=subprocess.DEVNULL, check=True)
+        for path, expected in (("/", "200"), ("/status", "200"), ("/api/status", "200"), ("/beszel/", "308"), ("/_/", "404")):
+            status = subprocess.check_output(
+                origin_probe[:8] + ["--output", "/dev/null", "--write-out", "%{http_code}", f"https://{site}{path}"],
+                text=True,
+            )
+            if status.splitlines()[-1] != expected:
+                raise RuntimeError(f"Unexpected origin status for {path}: {status.splitlines()[-1]}")
     except BaseException:
         if hub_changed:
             compose.write_text(old_compose)

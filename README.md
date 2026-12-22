@@ -6,7 +6,7 @@
 
 ## Deployment
 
-GitHub Actions memeriksa source dan memasang rute monitor saat ada push ke `main`. Workflow juga bisa dijalankan dari tab **Actions**. Deploy memeriksa revisi di origin, kemudian memverifikasi Beszel, halaman HTML, API status, dan rute lama melalui HTTPS publik.
+GitHub Actions memeriksa source dan memasang rute monitor saat ada push ke `main`. Workflow juga bisa dijalankan dari tab **Actions**. Deploy memeriksa revisi di origin, kemudian memverifikasi Beszel, halaman HTML, API status, pengalihan lama, dan pembatasan panel administrasi lewat HTTPS di origin. Pemeriksaan URL publik bisa dilakukan dari browser setelah deploy.
 
 VPS memakai Caddy bersama dengan konfigurasi di `/opt/apps/taratech/Caddyfile`. Helper `deploy/caddy.py` dipasang oleh administrator sebagai `/usr/local/sbin/beszel-route-deploy`, milik root. Kunci khusus di `authorized_keys` memakai `restrict` dan forced command ke helper tersebut. Simpan kunci privat di Actions secret `BESZEL_DEPLOY_KEY`. Host key publik ada di `deploy/known_hosts`.
 

@@ -3,7 +3,9 @@ monitor.herlambang.site {
   header X-Monitor-Revision REVISION_PLACEHOLDER
 
   @beszelAdmin path /_ /_/* /api/collections/_superusers /api/collections/_superusers/*
-  respond @beszelAdmin 404
+  handle @beszelAdmin {
+    respond 404
+  }
 
   redir /beszel / 308
   redir /beszel/ / 308

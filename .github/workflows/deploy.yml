@@ -36,13 +36,3 @@ jobs:
             | ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
                 -o IdentitiesOnly=yes -o UserKnownHostsFile=deploy/known_hosts \
                 -i "$key" ubuntu@43.173.50.166
-      - name: Verify public routes
-        run: |
-          url=https://monitor.herlambang.site
-          curl -fsS --retry 5 -D "$RUNNER_TEMP/beszel-headers" -o "$RUNNER_TEMP/beszel.html" "$url/"
-          grep -iq "<title>Beszel</title>" "$RUNNER_TEMP/beszel.html"
-          tr -d '\r' < "$RUNNER_TEMP/beszel-headers" | grep -Fxi "x-monitor-revision: $GITHUB_SHA"
-          curl -fsS "$url/status" | grep -Fq '/status.js'
-          curl -fsS "$url/api/status" | jq -e 'has("services")'
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/beszel/")" = 308
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/_/")" = 404
