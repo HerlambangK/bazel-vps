@@ -4,6 +4,12 @@ services:
     network_mode: host
     command: ["serve", "--http=127.0.0.1:8090"]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://127.0.0.1:8090"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     environment:
       APP_URL: https://monitor.herlambang.site
       CONTAINER_DETAILS: "false"
@@ -16,6 +22,12 @@ services:
     image: henrygd/beszel-agent:0.21.2
     network_mode: host
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       LISTEN: "127.0.0.1:45876"
       NICS: eth0

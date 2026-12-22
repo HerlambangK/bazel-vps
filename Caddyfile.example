@@ -9,6 +9,8 @@ monitor.herlambang.site {
 
   redir /beszel / 308
   redir /beszel/ / 308
+  @legacyBeszel path_regexp legacyBeszel ^/beszel(/.+)$
+  redir @legacyBeszel {re.legacyBeszel.1} 308
   redir /status/ /status 308
 
   handle /status {
