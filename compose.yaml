@@ -12,7 +12,7 @@ services:
       start_period: 10s
     environment:
       APP_URL: https://monitor.herlambang.site
-      CONTAINER_DETAILS: "false"
+      CONTAINER_DETAILS: "true"
       USER_EMAIL: ${MONITOR_EMAIL:-}
       USER_PASSWORD: ${BESZEL_PASSWORD:-}
     volumes:

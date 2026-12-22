@@ -17,6 +17,16 @@ VPS memakai Caddy bersama dengan konfigurasi di `/opt/apps/taratech/Caddyfile`. 
 
 Helper memvalidasi konfigurasi lengkap, mencadangkan konfigurasi sebelum perubahan, dan memulihkan cadangan jika origin gagal menyajikan revisi baru. Deploy rutin ini menerapkan rute Caddy dan menyelaraskan APP_URL Beszel. File HTML dan collector yang sudah terpasang tetap disajikan oleh layanan di port 3113.
 
+## Administrasi Users di VPS
+
+Panel PocketBase menggunakan akun superuser. Buka jalur privat dari terminal lokal dan biarkan terminal tetap terbuka.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18090:127.0.0.1:8090 ubuntu@43.173.50.166
+```
+
+Buka [Users di PocketBase](http://127.0.0.1:18090/_/#/collections?collection=users) dan masuk dengan akun superuser PocketBase. Tautan Users di domain publik mengarah ke rute admin yang diblokir Caddy.
+
 ## Menjalankan dashboard di VS Code lokal
 
 Buka folder repo di VS Code, lalu buka **Terminal → New Terminal**. Di macOS atau Windows, jalankan Docker Desktop dan ketik perintah ini dari folder repo.

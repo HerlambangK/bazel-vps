@@ -97,10 +97,12 @@ jobs:
       - name: Verify the deployed revision over HTTPS at the VPS origin
         run: |
           base=https://monitor.herlambang.site
-          for path in / /status /status.js /api/status /beszel/ /beszel/containers /_/; do
+          for path in / /status /status.js /api/status /beszel/ /beszel/containers /_/ \
+            /api/beszel/containers/logs /api/beszel/containers/info; do
             case "$path" in
               /beszel/|/beszel/containers) expected=308 ;;
               /_/) expected=404 ;;
+              /api/beszel/containers/*) expected=401 ;;
               *) expected=200 ;;
             esac
             verified=false
@@ -127,8 +129,20 @@ jobs:
               exit 1
             fi
             if [[ "$path" == /api/status ]]; then
-              if ! python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["cores"] > 0 and data["ram_total"] > 0' < response; then
-                echo "::error title=Monitor origin check failed::$path returned invalid collector metrics"
+              if ! python3 - response <<'PY'
+              import json
+              import sys
+              from datetime import datetime, timezone
+
+              with open(sys.argv[1]) as response:
+                  data = json.load(response)
+              sampled_at = datetime.fromisoformat(data["time"])
+              age = (datetime.now(timezone.utc) - sampled_at).total_seconds()
+              assert -5 <= age <= 25, f"Collector sample age: {age:.1f}s"
+              assert data["cores"] > 0 and data["ram_total"] > 0
+          PY
+              then
+                echo "::error title=Monitor origin check failed::$path returned stale or invalid collector metrics"
                 exit 1
               fi
             fi
