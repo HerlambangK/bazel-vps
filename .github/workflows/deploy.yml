@@ -130,16 +130,16 @@ jobs:
             fi
             if [[ "$path" == /api/status ]]; then
               if ! python3 - response <<'PY'
-              import json
-              import sys
-              from datetime import datetime, timezone
+          import json
+          import sys
+          from datetime import datetime, timezone
 
-              with open(sys.argv[1]) as response:
-                  data = json.load(response)
-              sampled_at = datetime.fromisoformat(data["time"])
-              age = (datetime.now(timezone.utc) - sampled_at).total_seconds()
-              assert -5 <= age <= 25, f"Collector sample age: {age:.1f}s"
-              assert data["cores"] > 0 and data["ram_total"] > 0
+          with open(sys.argv[1]) as response:
+              data = json.load(response)
+          sampled_at = datetime.fromisoformat(data["time"])
+          age = (datetime.now(timezone.utc) - sampled_at).total_seconds()
+          assert -5 <= age <= 25, f"Collector sample age: {age:.1f}s"
+          assert data["cores"] > 0 and data["ram_total"] > 0
           PY
               then
                 echo "::error title=Monitor origin check failed::$path returned stale or invalid collector metrics"
